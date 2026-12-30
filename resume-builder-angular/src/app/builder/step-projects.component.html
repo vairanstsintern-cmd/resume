@@ -1,0 +1,138 @@
+<section class="rounded-[8px] border border-line bg-white shadow-card">
+  <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
+    <div>
+      <h2 class="font-display text-base font-semibold text-ink-900">Projects</h2>
+      <p class="mt-0.5 text-sm text-ink-500">Adding a project copies it. Editing the copy never changes the project master.</p>
+    </div>
+    <span class="rounded-full bg-line-soft px-2.5 py-1 text-xs font-medium">{{ resume().projects.length }} projects</span>
+  </header>
+
+  <div class="grid gap-6 p-6 @[560px]:grid-cols-[240px_minmax(0,1fr)]">
+    <div class="rounded-[8px] border border-line">
+      <div class="border-b border-line p-3">
+        <h3 class="mb-2 font-display text-[13px] font-semibold text-ink-900">Project master</h3>
+        <app-search [value]="query()" (valueChange)="query.set($event)" placeholder="Search project" />
+      </div>
+      <div cdkDropList [cdkDropListConnectedTo]="['resume-projects']" [cdkDropListSortingDisabled]="true" class="max-h-[460px] overflow-y-auto p-2">
+        @for (p of results(); track p.id) {
+          <div cdkDrag [cdkDragData]="p.id" class="flex cursor-grab items-start justify-between gap-2 rounded-[6px] p-2 hover:bg-line-soft">
+            <div class="min-w-0">
+              <p class="truncate font-display text-[13px] font-medium text-ink-900">{{ p.title }}</p>
+              <p class="truncate text-xs text-ink-500">{{ p.domain }} · {{ p.technologies.slice(0, 3).join(', ') }}</p>
+            </div>
+            <button type="button" (click)="addProject(p.id)" [class]="'shrink-0 text-xs font-medium ' + (p.used ? 'text-ink-400' : 'text-brand-600')">{{ p.used ? 'Add again' : 'Add' }}</button>
+          </div>
+        } @empty {
+          <p class="px-3 py-8 text-center text-[13px] text-ink-600">No results.</p>
+        }
+      </div>
+      <div class="border-t border-line p-3">
+        <button appBtn tone="outline-brand" size="sm" type="button" class="w-full" (click)="openModal()"><app-icon name="plus" [size]="14" />Create new project</button>
+      </div>
+    </div>
+
+    <div class="min-w-0">
+      <div class="mb-3 flex items-center justify-between gap-2">
+        <h3 class="font-display text-[13px] font-semibold text-ink-900">Resume canvas</h3>
+        <button appBtn tone="ghost" size="sm" type="button" (click)="addBlank()"><app-icon name="plus" [size]="14" />Add blank project</button>
+      </div>
+
+      <div cdkDropList id="resume-projects" (cdkDropListDropped)="dropProject($event)"
+        class="drop-target flex min-h-[88px] flex-col gap-2 rounded-[8px] border-2 border-dashed border-transparent p-1">
+        @for (p of resume().projects; track p.id; let i = $index) {
+          <div cdkDrag [class]="'rounded-[8px] border bg-white ' + (expanded()[p.id] ? 'border-brand-400 shadow-raised' : 'border-line')">
+            <div class="flex items-center gap-2 px-3 py-2.5">
+              <button type="button" cdkDragHandle class="cursor-grab text-ink-300" [attr.aria-label]="'Reorder project ' + (i + 1) + ' (arrow keys)'"
+                (keydown.arrowup)="$event.preventDefault(); moveProject(i, i - 1)" (keydown.arrowdown)="$event.preventDefault(); moveProject(i, i + 1)">
+                <app-icon name="grip" [size]="14" />
+              </button>
+              <button type="button" (click)="toggle(p.id)" [attr.aria-expanded]="!!expanded()[p.id]" class="flex min-w-0 flex-1 items-center gap-2 text-left">
+                <span class="font-display text-[13px] font-semibold text-ink-400">{{ i + 1 }}.</span>
+                <span class="min-w-0">
+                  <span class="block truncate font-display text-sm font-semibold text-ink-900">{{ p.title || 'Untitled project' }}</span>
+                  <span class="block truncate text-xs text-ink-500">{{ summary(p) }}</span>
+                </span>
+              </button>
+              <button type="button" (click)="pendingRemove.set(p)" aria-label="Remove project from resume" class="text-danger"><app-icon name="trash" [size]="14" /></button>
+              <button type="button" (click)="toggle(p.id)" aria-label="Expand or collapse project"><app-icon name="chevron-down" [size]="14" /></button>
+            </div>
+
+            @if (expanded()[p.id]) {
+              <div class="animate-fade space-y-5 border-t border-line p-4">
+                <div class="grid gap-4 @[520px]:grid-cols-2">
+                  <app-field label="Project title" [forId]="p.id + '-title'">
+                    <input appInput [id]="p.id + '-title'" #pt [value]="p.title" (input)="update(p.id, { title: pt.value })" />
+                  </app-field>
+                  <app-field label="Role on this project" [forId]="p.id + '-role'">
+                    <input appInput [id]="p.id + '-role'" #pr [value]="p.role" (input)="update(p.id, { role: pr.value })" placeholder="e.g. Senior Developer" />
+                  </app-field>
+                </div>
+                <app-field label="Technology stack">
+                  <app-token-picker [options]="techOptions()" [selected]="p.technologies" (selectedChange)="update(p.id, { technologies: $event })" />
+                </app-field>
+                <app-field label="Database" [forId]="p.id + '-db'">
+                  <input appInput [id]="p.id + '-db'" #pd [value]="p.database" (input)="update(p.id, { database: pd.value })" />
+                </app-field>
+                <app-field label="Description" [forId]="p.id + '-desc'">
+                  <textarea appInput [id]="p.id + '-desc'" rows="4" #ps [value]="p.description" (input)="update(p.id, { description: ps.value })"></textarea>
+                </app-field>
+                <div>
+                  <div class="mb-2 flex items-center justify-between">
+                    <h4 class="font-display text-[13px] font-medium text-ink-800">Responsibilities</h4>
+                    <button appBtn tone="ghost" size="sm" type="button" (click)="addResponsibility(p)"><app-icon name="plus" [size]="14" />Add responsibility</button>
+                  </div>
+                  <div cdkDropList (cdkDropListDropped)="moveResponsibility(p, $event.previousIndex, $event.currentIndex)" class="flex flex-col gap-1">
+                    @for (r of p.responsibilities; track r.id; let j = $index) {
+                      <div cdkDrag class="flex items-start gap-1 rounded-[6px] bg-white">
+                        <button type="button" cdkDragHandle class="mt-2 cursor-grab text-ink-300" [attr.aria-label]="'Reorder responsibility ' + (j + 1) + ' (arrow keys)'"
+                          (keydown.arrowup)="$event.preventDefault(); moveResponsibility(p, j, j - 1)" (keydown.arrowdown)="$event.preventDefault(); moveResponsibility(p, j, j + 1)">
+                          <app-icon name="grip" [size]="14" />
+                        </button>
+                        <textarea #rt rows="1" [appAutosize]="r.text" [value]="r.text" (input)="updateResponsibility(p, r.id, rt.value)"
+                          [attr.aria-label]="'Responsibility ' + (j + 1)" placeholder="What they did on this project"
+                          class="w-full resize-none overflow-hidden rounded-[6px] border border-transparent bg-transparent px-2 py-1.5 text-[13px] leading-relaxed hover:border-line focus:border-brand-500 focus:outline-none"></textarea>
+                        <button type="button" (click)="removeResponsibility(p, r.id)" [attr.aria-label]="'Remove responsibility ' + (j + 1)" class="mt-2 text-ink-400 hover:text-danger"><app-icon name="trash" [size]="13" /></button>
+                      </div>
+                    } @empty {
+                      <p class="py-3 text-center text-[13px] text-ink-500">No responsibilities yet.</p>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        } @empty {
+          <p class="rounded-[6px] border border-dashed border-line bg-line-soft/60 px-4 py-6 text-center text-[13px] text-ink-500">Drag a project from the master list to start</p>
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<app-modal [open]="pendingRemove() !== null" [danger]="true" heading="Remove this project from the resume?"
+  description="Its edited responsibilities will be dropped from this resume. The project master is not affected." (closed)="pendingRemove.set(null)">
+  <ng-container modal-footer>
+    <button appBtn type="button" (click)="pendingRemove.set(null)">Cancel</button>
+    <button appBtn tone="danger" type="button" cdkFocusInitial (click)="confirmRemove()">Remove</button>
+  </ng-container>
+</app-modal>
+
+<app-modal [open]="projectModal()" [wide]="true" heading="Create a project" description="Saved to the project master, then copied onto this resume." (closed)="projectModal.set(false)">
+  <div class="grid gap-4 pb-4">
+    <app-field label="Project title" [required]="true" forId="new-pj-title">
+      <input appInput id="new-pj-title" cdkFocusInitial #ft [value]="form().title" (input)="setField('title', ft.value)" />
+    </app-field>
+    <div class="grid gap-4 sm:grid-cols-2">
+      <app-field label="Domain" forId="new-pj-domain"><input appInput id="new-pj-domain" #fd [value]="form().domain" (input)="setField('domain', fd.value)" /></app-field>
+      <app-field label="Database" forId="new-pj-db"><input appInput id="new-pj-db" #fb [value]="form().database" (input)="setField('database', fb.value)" /></app-field>
+    </div>
+    <app-field label="Technology stack">
+      <app-token-picker [options]="techOptions()" [selected]="form().technologies" (selectedChange)="setField('technologies', $event)" />
+    </app-field>
+    <app-field label="Description" forId="new-pj-desc"><textarea appInput id="new-pj-desc" rows="4" #fs [value]="form().description" (input)="setField('description', fs.value)"></textarea></app-field>
+  </div>
+  <ng-container modal-footer>
+    <button appBtn type="button" (click)="projectModal.set(false)">Cancel</button>
+    <button appBtn tone="primary" type="button" [disabled]="!form().title.trim()" (click)="saveProject()">Create project</button>
+  </ng-container>
+</app-modal>

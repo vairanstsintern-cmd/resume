@@ -1,0 +1,77 @@
+@if (missing()) {
+  <app-page-header heading="Resume not found" backHref="/resumes" />
+  <p class="px-5 py-16 text-center text-sm text-ink-600">No resume with this id exists. It may have been deleted.</p>
+} @else {
+  <app-page-header [heading]="isNew() ? 'Create resume' : 'Edit resume'" backHref="/resumes"
+    [subtitle]="isNew() ? 'Build a client-specific profile from an employee master record.' : 'Last updated ' + updatedLabel()">
+    @switch (saveState()) {
+      @case ("dirty") { <span class="rounded-full bg-warn-bg px-2.5 py-1 text-xs font-medium text-warn-fg">Unsaved changes</span> }
+      @case ("saving") { <span class="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700">Saving…</span> }
+      @case ("saved") { <span class="rounded-full bg-success-bg px-2.5 py-1 text-xs font-medium text-success-fg">Saved</span> }
+      @case ("failed") {
+        <button type="button" (click)="persist(null, 'Resume saved')" class="rounded-full bg-danger-soft px-2.5 py-1 text-xs font-medium text-danger">Save failed — Retry</button>
+      }
+    }
+    <button appBtn type="button" (click)="cancel()">Cancel</button>
+    <button appBtn type="button" (click)="persist('Draft', 'Draft saved')">Save as draft</button>
+    @if (isLast()) {
+      <button appBtn tone="primary" type="button" [disabled]="downloading()" (click)="download()">
+        <app-icon name="download" />{{ downloading() ? 'Preparing…' : 'Download DOCX' }}
+      </button>
+    } @else {
+      <button appBtn type="button" (click)="goToStep(step() + 1)">Next</button>
+      <button appBtn tone="primary" type="button" (click)="saveAndExit()"><app-icon name="check" />{{ isNew() ? 'Save resume' : 'Save changes' }}</button>
+    }
+  </app-page-header>
+
+  <div class="no-print flex flex-wrap items-center gap-x-8 gap-y-3 border-b border-line bg-white px-5 py-3">
+    <div class="flex items-center gap-3">
+      <span [class]="'flex size-10 items-center justify-center rounded-full font-display text-sm font-semibold ' + (draft().employeeName ? avatarTint(draft().employeeName) : 'bg-line-soft text-ink-400')" aria-hidden="true">
+        {{ draft().employeeName ? initials(draft().employeeName) : '—' }}
+      </span>
+      <div>
+        <p class="font-display text-sm font-semibold text-ink-900">{{ draft().employeeName || 'No employee selected' }}</p>
+        <p class="text-xs text-ink-500">{{ draft().employeeCode || '—' }} · {{ clientName() || 'No client' }}</p>
+      </div>
+    </div>
+    <p class="text-[13px]"><span class="text-ink-400">Designation</span><br />{{ draft().designation || '—' }}</p>
+    <p class="text-[13px]"><span class="text-ink-400">Experience</span><br />{{ experienceText(draft()) }}</p>
+    <p class="text-[13px]"><span class="text-ink-400">Template</span><br />{{ template().name }} v{{ template().version }}</p>
+    <p class="text-[13px]"><span class="text-ink-400">Projects</span><br />{{ draft().projects.length }}</p>
+    <app-status-pill class="ml-auto" [status]="draft().status" />
+  </div>
+
+  <div class="no-print overflow-x-auto border-b border-line bg-canvas px-5 py-3">
+    <app-stepper [current]="step()" [furthest]="furthest()" (picked)="goToStep($event)" />
+  </div>
+
+  <div class="px-5 py-4">
+    @if (isLast()) {
+      <div class="flex flex-col gap-4">
+        <p class="no-print rounded-[8px] border border-brand-100 bg-brand-50 px-4 py-3 text-[13px] text-brand-800">
+          This is exactly what the client receives. The layout comes from <strong>{{ template().name }} v{{ template().version }}</strong>.
+        </p>
+        <app-live-preview [full]="true" [resume]="draft()" [template]="template()" [clientName]="clientName()" [echo]="echo()" (patch)="patch($event)" />
+      </div>
+    } @else {
+      <div [class]="'grid gap-6 xl:gap-8 ' + (step() === 1 ? 'lg:grid-cols-[minmax(0,38fr)_minmax(0,62fr)]' : 'lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)]')">
+        <div class="@container min-w-0">
+          @switch (step()) {
+            @case (1) { <app-step-basic [resume]="draft()" [errors]="errors()" [isNew]="isNew()" (patch)="patch($event)" /> }
+            @case (2) { <app-step-skills [resume]="draft()" (patch)="patch($event)" /> }
+            @case (3) { <app-step-projects [resume]="draft()" (patch)="patch($event)" /> }
+          }
+        </div>
+        <app-live-preview [resume]="draft()" [template]="template()" [clientName]="clientName()" [echo]="echo()" (patch)="patch($event)" />
+      </div>
+    }
+  </div>
+
+  <app-modal [open]="cancelOpen()" [danger]="true" heading="Discard unsaved changes?"
+    description="This resume has edits that have not been saved. Leaving now loses them." (closed)="cancelOpen.set(false)">
+    <ng-container modal-footer>
+      <button appBtn type="button" (click)="cancelOpen.set(false)">Keep editing</button>
+      <button appBtn tone="danger" type="button" cdkFocusInitial (click)="leave()">Discard and leave</button>
+    </ng-container>
+  </app-modal>
+}

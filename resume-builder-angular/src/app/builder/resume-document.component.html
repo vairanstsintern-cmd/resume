@@ -1,0 +1,219 @@
+<div class="origin-top bg-white" [style.transform]="scale() !== 1 ? 'scale(' + scale() + ')' : null"
+  [style.width]="scale() !== 1 ? (100 / scale()) + '%' : null">
+
+  @if (template().layout === "modern-clean") {
+    <div class="doc-body px-12 py-12 text-[13px] leading-[1.5]" style="font-family: Calibri, Arial, sans-serif; color: #1a1a1a">
+      @if (hasEmployee()) {
+        <app-echo class="mb-8" key="employee" [echo]="echo()">
+          <header class="border-b-2 pb-4" style="border-color: #1b5fe0">
+            <h1 class="text-[26px] font-semibold">{{ resume().employeeName || 'Employee name' }}</h1>
+            <p class="mt-1 text-[15px] font-medium" style="color: #1b5fe0">{{ resume().designation || 'Designation' }}</p>
+            <div class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[12px] text-[#555]">
+              <span><strong>Experience</strong> {{ experience() }}</span>
+              @if (resume().qualification) { <span><strong>Qualification</strong> {{ resume().qualification }}</span> }
+              @if (clientName()) { <span><strong>Prepared for</strong> {{ clientName() }}</span> }
+            </div>
+          </header>
+        </app-echo>
+      }
+      <div class="space-y-7">
+        @for (key of blocks(); track key) {
+          @switch (key) {
+            @case ("summary") {
+              @if (summary().length) {
+                <app-echo key="summary" [echo]="echo()">
+                  <h2 class="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] !text-brand-600">Professional Summary</h2>
+                  <ul class="list-disc space-y-1.5 pl-8">
+                    @for (b of summary(); track b.id) { <li class="pl-1">{{ b.text }}</li> }
+                  </ul>
+                </app-echo>
+              }
+            }
+            @case ("skills") {
+              @if (skillGroups().length) {
+                <app-echo key="skills" [echo]="echo()">
+                  <h2 class="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] !text-brand-600">Skills</h2>
+                  <dl class="grid gap-2 sm:grid-cols-[180px_1fr]">
+                    @for (g of skillGroups(); track g.id) {
+                      <dt class="font-semibold">{{ g.category }}</dt>
+                      <dd>{{ g.skills.join(' · ') }}</dd>
+                    }
+                  </dl>
+                </app-echo>
+              }
+            }
+            @case ("experience") {
+              @if (resume().experience.length) {
+                <app-echo key="experience" [echo]="echo()">
+                  <h2 class="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] !text-brand-600">Experience</h2>
+                  <div class="space-y-3">
+                    @for (x of resume().experience; track x.id) {
+                      <div class="border-l-2 pl-4">
+                        <p class="font-semibold">{{ x.role }}</p>
+                        <p class="text-[12px] text-[#555]">{{ details(x, ' · ') }}</p>
+                      </div>
+                    }
+                  </div>
+                </app-echo>
+              }
+            }
+            @case ("projects") {
+              @if (projects().length) {
+                <app-echo key="projects" [echo]="echo()">
+                  <h2 class="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] !text-brand-600">Projects</h2>
+                  <div class="space-y-5">
+                    @for (p of projects(); track p.id; let i = $index) {
+                      <div>
+                        <p class="text-[14px] font-semibold">
+                          <span class="mr-2" style="color: #1b5fe0">{{ pad(i + 1) }}</span>{{ p.title || 'Untitled project' }}
+                          @if (p.role) { <span class="font-normal text-[#555]"> — {{ p.role }}</span> }
+                        </p>
+                        @if (stack(p)) { <p class="mt-1 text-[12px] text-[#555]">{{ stack(p) }}</p> }
+                        @if (p.description) { <p class="mt-1.5 text-justify">{{ p.description }}</p> }
+                        @if (p.bullets.length) {
+                          <ul class="mt-1.5 list-disc space-y-1 pl-8">
+                            @for (r of p.bullets; track r.id) { <li class="pl-1">{{ r.text }}</li> }
+                          </ul>
+                        }
+                      </div>
+                    }
+                  </div>
+                </app-echo>
+              }
+            }
+            @case ("education") {
+              @if (resume().education) {
+                <app-echo key="education" [echo]="echo()">
+                  <h2 class="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] !text-brand-600">Education</h2>
+                  <p>{{ resume().education }}</p>
+                </app-echo>
+              }
+            }
+            @case ("certifications") {
+              @if (resume().certifications.length) {
+                <app-echo key="certifications" [echo]="echo()">
+                  <h2 class="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] !text-brand-600">Certifications</h2>
+                  <ul class="list-disc space-y-1 pl-8">
+                    @for (c of resume().certifications; track $index) { <li class="pl-1">{{ c }}</li> }
+                  </ul>
+                </app-echo>
+              }
+            }
+          }
+        }
+      </div>
+    </div>
+  } @else {
+    <!-- Corporate table layout: mirrors the approved company DOCX. -->
+    <div class="doc-body text-[12pt] leading-[1.5]" style="font-family: Calibri, Arial, sans-serif; color: #000; padding: 1in 0.55in 1in 0.825in">
+      <table class="w-full border-collapse" style="table-layout: fixed">
+        <colgroup><col style="width: 16.7%" /><col style="width: 83.3%" /></colgroup>
+        <tbody>
+          <tr>
+            <td colspan="2" class="border !border-black bg-[#E0E0E0] px-[6px] py-[3px]"><strong>Professional Experience Details:</strong></td>
+          </tr>
+          @if (hasEmployee()) {
+            @for (row of identity(); track row.label) {
+              <tr>
+                <th scope="row" class="border !border-black bg-[#E0E0E0] px-[6px] py-[3px] text-left align-middle font-normal">{{ row.label }}</th>
+                <td class="border !border-black px-[6px] py-[3px] align-top">
+                  <app-echo key="employee" [echo]="echo()"><p [class.font-bold]="row.bold">{{ row.value }}</p></app-echo>
+                </td>
+              </tr>
+            }
+          }
+          @for (key of blocks(); track key) {
+            @switch (key) {
+              @case ("skills") {
+                @if (skillGroups().length) {
+                  <tr>
+                    <th scope="row" class="border !border-black bg-[#E0E0E0] px-[6px] py-[3px] text-left align-middle font-normal">Skill Set:</th>
+                    <td class="border !border-black px-[6px] py-[3px] align-top">
+                      <app-echo key="skills" [echo]="echo()">
+                        @for (g of skillGroups(); track g.id) { <p><strong>{{ g.category }}: </strong>{{ g.skills.join(', ') }}</p> }
+                      </app-echo>
+                    </td>
+                  </tr>
+                }
+              }
+              @case ("summary") {
+                @if (summary().length) {
+                  <tr>
+                    <th scope="row" class="border !border-black bg-[#E0E0E0] px-[6px] py-[3px] text-left align-middle font-normal">Professional Summary</th>
+                    <td class="border !border-black px-[6px] py-[3px] align-top">
+                      <app-echo key="summary" [echo]="echo()">
+                        <ul class="list-disc pl-8">@for (b of summary(); track b.id) { <li class="pl-1">{{ b.text }}</li> }</ul>
+                      </app-echo>
+                    </td>
+                  </tr>
+                }
+              }
+              @case ("experience") {
+                @if (resume().experience.length) {
+                  <tr>
+                    <th scope="row" class="border !border-black bg-[#E0E0E0] px-[6px] py-[3px] text-left align-middle font-normal">Experience Details:</th>
+                    <td class="border !border-black px-[6px] py-[3px] align-top">
+                      <app-echo key="experience" [echo]="echo()">
+                        @for (x of resume().experience; track x.id) {
+                          <div class="mb-[6px] last:mb-0"><p><strong>{{ x.role }}</strong></p><p>{{ details(x, ' — ') }}</p></div>
+                        }
+                      </app-echo>
+                    </td>
+                  </tr>
+                }
+              }
+              @case ("projects") {
+                @for (p of projects(); track p.id; let i = $index) {
+                  <tr>
+                    <th scope="row" class="border !border-black bg-[#E0E0E0] px-[6px] py-[3px] text-left align-middle font-normal">Project #{{ i + 1 }}</th>
+                    <td class="border !border-black px-[6px] py-[3px] align-top">
+                      <app-echo key="projects" [echo]="echo()">
+                        <p><strong>Title: {{ p.title || 'Untitled project' }}</strong></p>
+                        @if (p.role.trim()) { <p><strong>Role: </strong>{{ p.role }}</p> }
+                        @if (p.technologies.length) { <p><strong>Technology: </strong>{{ p.technologies.join(', ') }}</p> }
+                        @if (p.database.trim()) { <p><strong>Database: </strong>{{ p.database }}</p> }
+                        @if (p.description.trim()) {
+                          <p><strong>Description:</strong></p>
+                          <p class="text-justify">{{ p.description }}</p>
+                        }
+                        @if (p.bullets.length) {
+                          <p><strong>Responsibilities:</strong></p>
+                          <ul class="list-disc pl-8">@for (r of p.bullets; track r.id) { <li class="pl-1">{{ r.text }}</li> }</ul>
+                        }
+                      </app-echo>
+                    </td>
+                  </tr>
+                }
+              }
+              @case ("education") {
+                @if (resume().education) {
+                  <tr>
+                    <th scope="row" class="border !border-black bg-[#E0E0E0] px-[6px] py-[3px] text-left align-middle font-normal">Education:</th>
+                    <td class="border !border-black px-[6px] py-[3px] align-top">
+                      <app-echo key="education" [echo]="echo()"><p>{{ resume().education }}</p></app-echo>
+                    </td>
+                  </tr>
+                }
+              }
+              @case ("certifications") {
+                @if (resume().certifications.length) {
+                  <tr>
+                    <th scope="row" class="border !border-black bg-[#E0E0E0] px-[6px] py-[3px] text-left align-middle font-normal">Certifications:</th>
+                    <td class="border !border-black px-[6px] py-[3px] align-top">
+                      <app-echo key="certifications" [echo]="echo()">
+                        <ul class="list-disc pl-8">@for (c of resume().certifications; track $index) { <li class="pl-1">{{ c }}</li> }</ul>
+                      </app-echo>
+                    </td>
+                  </tr>
+                }
+              }
+            }
+          }
+        </tbody>
+      </table>
+      @if (isEmpty()) {
+        <p class="py-12 text-center" style="color: #666">Every section is hidden. Turn one on from Arrange sections.</p>
+      }
+    </div>
+  }
+</div>
